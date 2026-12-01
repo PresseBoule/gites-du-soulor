@@ -10,11 +10,11 @@ const raw = fs.readFileSync(new URL('index.tsx', base), 'utf8').replace(/^import
 const compiled = await transform(raw + '\n globalThis.api = {executeAgentQuote, createAgentReply, parseAirbnbCalendar, toParisDate, getSiteBookings, app};', {loader:'ts',format:'iife'});
 const empty = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR';
 const event = (start='20270110', end='20270115', extra='') => `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nDTSTART;VALUE=DATE:${start}\r\nDTEND;VALUE=DATE:${end}\r\n${extra}\r\nEND:VEVENT\r\nEND:VCALENDAR`;
-function harness({records=[], env={}, ics=empty, fail=false, plan, modelOutput, publishedPricing=pricing.DEFAULT_PRICING}={}) {
+function harness({records=[], env={}, ics=empty, fail=false, plan, modelOutput, publishedPricing=pricing.DEFAULT_PRICING, bookingRules={minNights:1,maxNights:366}}={}) {
   let reads=0,fetches=0; const routes=new Map();
   class Hono {use(){} get(p,f){routes.set('GET '+p,f)} post(p,f){routes.set('POST '+p,f)} put(){} delete(){} patch(){} }
   const context=vm.createContext({console,Intl,Date,Map,Set,URL,AbortSignal,...pricing,crypto:globalThis.crypto,createReservation:async()=>false,
-    Hono,cors:()=>()=>{},logger:()=>()=>{},kv:{},loadPublishedPricing:async()=>publishedPricing,
+    Hono,cors:()=>()=>{},logger:()=>()=>{},kv:{},loadPublishedPricing:async()=>publishedPricing,loadPublishedBookingRules:async()=>bookingRules,
     readSiteCalendar:async(gite)=>{reads++;if(records instanceof Error) throw records;return typeof records==='function'?records(gite):records;},
     Deno:{env:{get:n=>({OPENAI_API_KEY:'mock',AIRBNB_ICAL_SOUM:'https://calendar.invalid/soum',AIRBNB_ICAL_TECH:'https://calendar.invalid/tech',AIRBNB_ICAL_SUYEN:'https://calendar.invalid/suyen',AIRBNB_ICAL_ESTAING:'https://calendar.invalid/estaing',...env})[n]},serve:()=>{}},
     fetch:async(url,options)=>{

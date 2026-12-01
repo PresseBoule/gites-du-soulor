@@ -9,6 +9,7 @@ const output=`// Isolated conversational test: no booking writes and no email se
 import { readSiteCalendar } from '../server/siteCalendar.ts';
 import { normalizeDate, calculateServerPrice, describePrices } from '../server/stayPricing.mjs';
 import { loadPublishedPricing } from '../server/publishedPricing.ts';
+import { loadPublishedBookingRules } from '../server/publishedBookingRules.ts';
 ${['GITES','REQUEST_TOOL','INFORMATION_REPLIES'].map(constant).join('\n')}
 ${names.map(fn).join('\n\n')}
 const limits = new Map();
