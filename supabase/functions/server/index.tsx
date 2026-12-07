@@ -46,6 +46,7 @@ const GITES: Record<string, string> = {
 
 import { normalizeDate, calculateServerPrice, describePrices } from './stayPricing.mjs';
 import { loadPublishedPricing } from './publishedPricing.ts';
+import { loadPublishedBookingRules } from './publishedBookingRules.ts';
 
 function toParisDate(value: unknown): string | null {
   if (typeof value !== 'string') return null;
@@ -234,6 +235,10 @@ async function executeAgentQuote(args: any, publishedPricing: any = undefined) {
   }
   try {
     const [siteBookings, airbnbBookings] = await Promise.all([getSiteBookings(normalizedGite), getAirbnbBookings(normalizedGite)]);
+    const rules=await loadPublishedBookingRules();
+    if(!rules)throw Error('Règles indisponibles');
+    const nights=(Date.parse(endDate)-Date.parse(startDate))/86400000;
+    if(nights<rules.minNights||nights>rules.maxNights)return {success:false,available:null,code:'invalid_request',gite:normalizedGite,error:`Séjour de ${rules.minNights} à ${rules.maxNights} nuit(s) requis.`};
     const available = ![...siteBookings, ...airbnbBookings].some((booking) => rangesOverlap(startDate, endDate, booking));
     const quote = calculateServerPrice(startDate, endDate, publishedPricing === undefined ? await loadPublishedPricing() : publishedPricing);
     return {
@@ -577,6 +582,10 @@ app.post('/make-server-497309b8/bookings', async (c) => {
     if (!normalizedStart || !normalizedEnd || normalizedEnd <= normalizedStart) {
       return c.json({ success: false, error: 'Dates invalides' }, 400);
     }
+    const rules=await loadPublishedBookingRules();
+    if(!rules)return c.json({success:false,error:'Règles de réservation indisponibles. Réessayez plus tard.'},503);
+    const nights=(Date.parse(normalizedEnd)-Date.parse(normalizedStart))/86400000;
+    if(nights<rules.minNights||nights>rules.maxNights)return c.json({success:false,error:`Séjour de ${rules.minNights} à ${rules.maxNights} nuit(s) requis.`},422);
     if (String(customerName).trim().length > 120 || String(customerEmail).trim().length > 254 || String(customerPhone || '').trim().length > 30) {
       return c.json({ success: false, error: 'Informations client invalides' }, 400);
     }

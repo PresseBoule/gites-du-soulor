@@ -16,6 +16,7 @@ const output = `// Generated from the reviewed production helpers by scripts/gen
 import { readSiteCalendar } from '../server/siteCalendar.ts';
 import { normalizeDate, calculateServerPrice } from '../server/stayPricing.mjs';
 import { loadPublishedPricing } from '../server/publishedPricing.ts';
+import { loadPublishedBookingRules } from '../server/publishedBookingRules.ts';
 const GITES = { 'Le Soum':'soum', 'Le Tech':'tech', 'Le Suyen':'suyen', "L'Estaing":'estaing', soum:'soum',tech:'tech',suyen:'suyen',estaing:'estaing' };
 ${helpers.map(name=>extractFunction(code,name)).join('\n\n')}
 Deno.serve(async (request) => {
